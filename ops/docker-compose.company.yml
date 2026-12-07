@@ -35,7 +35,26 @@ services:
     ports: !override
       - { target: 80, published: "${LISTEN_HTTP_PORT:-80}", host_ip: 127.0.0.1, protocol: tcp }
       - { target: 443, published: "${LISTEN_HTTPS_PORT:-443}", host_ip: 127.0.0.1, protocol: tcp }
-  api: *backend
+  api:
+    <<: *backend
+    # Through PgBouncer: Django under ASGI opens a DB connection per request; PgBouncer keeps the
+    # Postgres backends warm (a new backend costs ~6.5 ms). celery/beat/migrator stay direct.
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@plane-pgbouncer:5432/${POSTGRES_DB}
+    depends_on: [plane-pgbouncer]
+  plane-pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    environment:
+      DB_HOST: plane-db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_TYPE: plain
+      # session mode: Django keeps no connection between requests, and .iterator() server-side cursors need it
+      POOL_MODE: session
+      MAX_CLIENT_CONN: "500"
+      DEFAULT_POOL_SIZE: "60"
+    depends_on: [plane-db]
+    restart: always
   beat-worker: *backend
   migrator: *backend
   worker:
