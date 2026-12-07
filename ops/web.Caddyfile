@@ -1,0 +1,46 @@
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+
+	order rate_limit before file_server
+}
+
+:3000 {
+	root * /usr/share/caddy/html
+
+	# Whole office shares one public IP and a cold page load is ~270 asset requests,
+	# so the stock 300/min/IP limit is far too low. Raised 20x; Cloudflare Access still gates access.
+	rate_limit {
+		zone static {
+			key {client_ip}
+			events 6000
+			window 1m
+		}
+	}
+
+	# Compress before sending through the tunnel
+	encode zstd gzip
+
+	header {
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		X-XSS-Protection "1; mode=block"
+	}
+
+	# Vite assets have content hashes in their names, so they never change: cache them for 1 year
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# The app shell must always be revalidated so upgrades are picked up
+	@shell not path /assets/*
+	header @shell Cache-Control "no-cache"
+
+	try_files {path} /index.html
+	file_server
+
+	log {
+		output stdout
+		format console
+	}
+}
