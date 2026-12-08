@@ -245,6 +245,18 @@ else:
         }
     }
 
+# Opt-in connection pool (Django 5.1+ / psycopg_pool). Under ASGI, CONN_MAX_AGE>0 leaks
+# connections (one per request thread), so without a pool every request pays a new
+# Postgres connection (~6.5 ms). Enable per service with DB_POOL=1 (api only: celery
+# prefork workers must not inherit pooled sockets).
+if os.environ.get("DB_POOL") == "1":
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True  # pool checks a connection before handing it out
+    DATABASES["default"].setdefault("OPTIONS", {})["pool"] = {
+        "min_size": int(os.environ.get("DB_POOL_MIN", "2")),
+        "max_size": int(os.environ.get("DB_POOL_MAX", "8")),
+        "timeout": 10,
+    }
+
 
 if os.environ.get("ENABLE_READ_REPLICA", "0") == "1":
     if bool(os.environ.get("DATABASE_READ_REPLICA_URL")):

@@ -1105,6 +1105,7 @@ dev = [
 production = [
     { name = "gunicorn" },
     { name = "psycopg-c" },
+    { name = "psycopg-pool" },
 ]
 test = [
     { name = "coverage" },
@@ -1172,6 +1173,7 @@ dev = [
 production = [
     { name = "gunicorn", specifier = "==23.0.0" },
     { name = "psycopg-c", specifier = "==3.3.4" },
+    { name = "psycopg-pool", specifier = "==3.3.0" },
 ]
 test = [
     { name = "coverage", specifier = "==7.2.7" },
@@ -1273,6 +1275,18 @@ name = "psycopg-c"
 version = "3.3.4"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/21/7c/c08364f2eab2913e4068b3b955d963e7a3491986a85429990969525def30/psycopg_c-3.3.4.tar.gz", hash = "sha256:ed8106128b2d04359c185fc9641b4409abfce4d0b6fb1d1ff6800646e27f1a22", size = 647111, upload-time = "2026-05-01T23:31:58.032Z" }
+
+[[package]]
+name = "psycopg-pool"
+version = "3.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/56/9a/9470d013d0d50af0da9c4251614aeb3c1823635cab3edc211e3839db0bcf/psycopg_pool-3.3.0.tar.gz", hash = "sha256:fa115eb2860bd88fce1717d75611f41490dec6135efb619611142b24da3f6db5", size = 31606, upload-time = "2025-12-01T11:34:33.11Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e7/c3/26b8a0908a9db249de3b4169692e1c7c19048a9bc41a4d3209cee7dbb758/psycopg_pool-3.3.0-py3-none-any.whl", hash = "sha256:2e44329155c410b5e8666372db44276a8b1ebd8c90f1c3026ebba40d4bc81063", size = 39995, upload-time = "2025-12-01T11:34:29.761Z" },
+]
 
 [[package]]
 name = "pycparser"

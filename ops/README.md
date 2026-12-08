@@ -57,6 +57,7 @@ SECRET_KEY, LIVE_SERVER_SECRET_KEY, POSTGRES_*, RABBITMQ_*, AWS_* (MinIO). Đổ
    Tốt nhất có thêm bản off-site (Azure Blob/rclone).
 
 ## Phát triển về sau
+- api dùng pool kết nối Postgres (DB_POOL=1 trong docker-compose.company.yml). Nếu restart riêng plane-db, request đầu tiên có thể chờ ~10 s rồi lỗi 500 một lần; chạy `ops/plane.sh restart api` ngay sau đó để tránh.
 - Làm trên branch tách từ company/main → merge → `ops/backup.sh` → `ops/plane.sh build && ops/plane.sh up -d`
 - Image được gắn tag theo `git describe` (vd v1.5.1-4-gab12cd). Muốn quay lại: `PLANE_TAG=<tag cũ> ops/plane.sh up -d`
   (chỉ an toàn nếu bản mới không có migration DB; nếu có thì restore từ backup)

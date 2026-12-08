@@ -89,6 +89,8 @@ production = [
     "gunicorn==23.0.0",
     # postgres C implementation, built from source (needs pg_config and a compiler)
     "psycopg-c==3.3.4",
+    # connection pool for Django's DATABASES OPTIONS["pool"] (enabled with DB_POOL=1)
+    "psycopg-pool==3.3.0",
 ]
 dev = [
     # postgres prebuilt wheel, so local setups never compile psycopg-c

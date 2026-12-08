@@ -35,7 +35,11 @@ services:
     ports: !override
       - { target: 80, published: "${LISTEN_HTTP_PORT:-80}", host_ip: 127.0.0.1, protocol: tcp }
       - { target: 443, published: "${LISTEN_HTTPS_PORT:-443}", host_ip: 127.0.0.1, protocol: tcp }
-  api: *backend
+  api:
+    <<: *backend
+    # Django connection pool (apps/api settings, DB_POOL): saves a new Postgres connection per request.
+    # 6 workers x DB_POOL_MAX 8 = 48 connections max; celery/beat stay unpooled.
+    environment: { DB_POOL: "1" }
   beat-worker: *backend
   migrator: *backend
   worker:
