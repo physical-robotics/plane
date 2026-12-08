@@ -49,6 +49,8 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       AUTH_TYPE: plain
+      # image default admin_users=postgres is not in the userlist: nobody could run SHOW POOLS
+      ADMIN_USERS: ${POSTGRES_USER}
       # session mode: Django keeps no connection between requests, and .iterator() server-side cursors need it
       POOL_MODE: session
       MAX_CLIENT_CONN: "500"
