@@ -1,6 +1,9 @@
 {
 	servers {
 		trusted_proxies static private_ranges
+		# client_ip = rightmost untrusted X-Forwarded-For hop (the address Cloudflare saw), not a
+		# client-supplied leftmost value that could dodge or exhaust the office's shared rate limit
+		trusted_proxies_strict
 	}
 
 	order rate_limit before file_server
@@ -29,14 +32,23 @@
 	}
 
 	# Vite assets have content hashes in their names, so they never change: cache them for 1 year
-	@hashed path /god-mode/assets/*
+	@hashed {
+		path /god-mode/assets/*
+		file
+	}
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	# The app shell must always be revalidated so upgrades are picked up
 	@shell not path /god-mode/assets/*
 	header @shell Cache-Control "no-cache"
 
-	try_files {path} /god-mode/index.html
+	# SPA fallback for app routes only: a missing hashed asset (old tab after an upgrade or rollback)
+	# must be a 404, not index.html served as JS and cached as immutable by browsers and Cloudflare
+	@spa {
+		not path /god-mode/assets/*
+		not file
+	}
+	rewrite @spa /god-mode/index.html
 	file_server
 
 	log {
