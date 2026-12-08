@@ -49,9 +49,19 @@
 		not file
 	}
 	header @app +Link "</api/instances/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/profile/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/settings/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/workspaces/>; rel=preload; as=fetch; crossorigin=use-credentials"
-	@ws path_regexp ws ^/([a-z0-9_-]+)/
+	# workspace pages only: not hashed assets/static files (a 404 chunk once preloaded /api/workspaces/assets/...)
+	# and not the app's top-level non-workspace routes
+	@ws {
+		path_regexp ws ^/([a-z0-9_-]+)/
+		not path /assets/* /accounts/* /create-workspace/* /invitations/* /login/* /onboarding/* /profile/* /register/* /settings/* /sign-in/* /sign-up/* /signin/* /workspace-invitations/*
+		not file
+	}
 	header @ws +Link "</api/workspaces/{re.ws.1}/workspace-members/me/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/projects/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/members/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/states/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/sidebar-preferences/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/user-properties/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/workspaces/{re.ws.1}/project-roles/>; rel=preload; as=fetch; crossorigin=use-credentials"
-	@pr path_regexp pr ^/([a-z0-9_-]+)/projects/([0-9a-f-]{36})/
+	@pr {
+		path_regexp pr ^/([a-z0-9_-]+)/projects/([0-9a-f-]{36})/
+		not path /assets/*
+		not file
+	}
 	header @pr +Link "</api/workspaces/{re.pr.1}/projects/{re.pr.2}/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.pr.1}/projects/{re.pr.2}/project-members/me/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.pr.1}/projects/{re.pr.2}/user-properties/>; rel=preload; as=fetch; crossorigin=use-credentials"
 
 	# SPA fallback for app routes only: a missing hashed asset (old tab after an upgrade or rollback)
