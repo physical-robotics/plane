@@ -31,7 +31,16 @@ class InstanceEndpoint(BaseAPIView):
             return [InstanceAdminPermission()]
         return [AllowAny()]
 
-    @cache_response(60 * 60 * 2, user=False)
+    def get_throttles(self):
+        # web/admin/space fetch this on every page load. Paths with "instances" read the admin
+        # session cookie, so app users count as anonymous and share the 30/min per-IP anon budget:
+        # an office behind one IP got 429 and the "Plane didn't start up" page. GET is Redis-cached.
+        if self.request.method == "GET":
+            return []
+        return super().get_throttles()
+
+    # path pinned: unthrottled, a random query string must not bypass the cache (and it is the key invalidated)
+    @cache_response(60 * 60 * 2, path="/api/instances/", user=False)
     @method_decorator(cache_control(private=True, max_age=12))
     def get(self, request):
         instance = Instance.objects.first()
