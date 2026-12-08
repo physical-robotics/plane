@@ -14,4 +14,6 @@ export const loggerMiddleware: RequestHandler = expressWinston.logger({
   transports: [new transports.Console()],
   msg: "{{req.method}} {{req.url}} {{res.statusCode}} {{res.responseTime}}ms",
   expressFormat: true,
+  // headers are logged by default: keep session cookies and the api->live secret out of docker logs
+  headerBlacklist: ["cookie", "authorization", "live-server-secret-key"],
 });
