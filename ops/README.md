@@ -47,8 +47,8 @@ SECRET_KEY, LIVE_SERVER_SECRET_KEY, POSTGRES_*, RABBITMQ_*, AWS_* (MinIO). Đổ
 
 ## Phần B: cắt chuyển (ngoài giờ, khoảng 15 phút, phối hợp với máy cũ)
 1. MÁY CŨ: ~/penguin/plane-deploy/src/export-old.sh  → tạo /srv/backups/plane/<giờ>/
-2. Copy thư mục đó sang máy mới tại /srv/backups/plane/<giờ>/
-3. MÁY MỚI: ops/restore.sh /srv/backups/plane/<giờ>
+2. Copy thư mục đó sang máy mới tại /srv/backups/plane-migration/<giờ>/ (NGOÀI /srv/backups/plane: backup.sh xoá thư mục cũ hơn 14 ngày ở đó)
+3. MÁY MỚI: ops/restore.sh /srv/backups/plane-migration/<giờ>   (lỗi giữa chừng thì sửa nguyên nhân rồi chạy lại: DB vẫn trống)
    kiểm tra: ops/plane.sh ps -a ; curl 127.0.0.1:8080 (200) ; số workspace/user/project/issue khớp với máy cũ
 4. NGƯỜI DÙNG: sudo cloudflared service install <TOKEN>  (token cũ, giữ nguyên domain/Access/Google OAuth)
 5. MÁY CŨ, ngay sau đó: sudo systemctl disable --now cloudflared
@@ -58,6 +58,7 @@ SECRET_KEY, LIVE_SERVER_SECRET_KEY, POSTGRES_*, RABBITMQ_*, AWS_* (MinIO). Đổ
 
 ## Phát triển về sau
 - Làm trên branch tách từ company/main → merge → `ops/backup.sh` → `ops/plane.sh build && ops/plane.sh up -d`
+- web.Caddyfile/admin.Caddyfile được mount vào container: sửa xong phải `ops/plane.sh up -d --force-recreate web admin`
 - Image được gắn tag theo `git describe` (vd v1.5.1-4-gab12cd). Muốn quay lại: `PLANE_TAG=<tag cũ> ops/plane.sh up -d`
   (chỉ an toàn nếu bản mới không có migration DB; nếu có thì restore từ backup)
 - Nâng cấp: `git fetch upstream --tags && git merge v1.x.y` (compose gốc tự cập nhật theo) → build → backup → up.
