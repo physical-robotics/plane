@@ -13,11 +13,11 @@
 	root * /usr/share/caddy/html
 
 	# Whole office shares one public IP and a cold page load is ~270 asset requests,
-	# so the stock 300/min/IP limit is far too low. Raised 20x; Cloudflare Access still gates access.
+	# so the stock 300/min/IP limit is far too low. Raised (deploys make everyone reload at once); Cloudflare Access still gates access.
 	rate_limit {
 		zone static {
 			key {client_ip}
-			events 6000
+			events 20000
 			window 1m
 		}
 	}

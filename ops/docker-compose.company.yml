@@ -1,7 +1,7 @@
 # Physical Robotics overlay on the repo's stock deploy compose (deployments/cli/community/docker-compose.yml).
 # Always run through ops/plane.sh (it sets PLANE_TAG and the project name).
 #  1. every Plane image is BUILT FROM THIS REPO, tagged with `git describe`
-#  2. perf: web/admin rate limit 6000/min (whole office = 1 IP), zstd, immutable asset cache; celery 8 procs
+#  2. perf: web/admin rate limit 20000/min, API preload hints (whole office = 1 IP), zstd, immutable asset cache; celery 8 procs
 #  3. proxy published on 127.0.0.1 only: cloudflared on this host is the only client
 #     (Docker ignores daemon.json "ip" for compose networks and bypasses ufw)
 x-backend: &backend
@@ -35,12 +35,21 @@ services:
     ports: !override
       - { target: 80, published: "${LISTEN_HTTP_PORT:-80}", host_ip: 127.0.0.1, protocol: tcp }
       - { target: 443, published: "${LISTEN_HTTPS_PORT:-443}", host_ip: 127.0.0.1, protocol: tcp }
+    environment:
+      # request_body limit: the file limit (FILE_SIZE_LIMIT in plane.env, kept under Cloudflare's 100 MB)
+      # plus room for the presigned POST form fields, so Plane's own "too large" message wins over a raw 413
+      FILE_SIZE_LIMIT: "100000000"
   api:
     <<: *backend
     # Through PgBouncer: Django under ASGI opens a DB connection per request; PgBouncer keeps the
     # Postgres backends warm (a new backend costs ~6.5 ms). celery/beat/migrator stay direct.
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@plane-pgbouncer:5432/${POSTGRES_DB}
+      # not in the stock x-app-env: without this everyone is logged out exactly 7 days after login
+      SESSION_COOKIE_AGE: "2592000"
+      # gunicorn's default 2 s keep-alive is shorter than Caddy's 2 min upstream idle timeout:
+      # Caddy can reuse a socket gunicorn just closed and a POST/PATCH then gets a 502
+      GUNICORN_CMD_ARGS: "--keep-alive 130"
     depends_on: [plane-pgbouncer]
   plane-pgbouncer:
     image: edoburu/pgbouncer:v1.24.1-p1
@@ -57,6 +66,12 @@ services:
       DEFAULT_POOL_SIZE: "60"
     depends_on: [plane-db]
     restart: always
+  plane-db:
+    # stock: max_connections=1000; real need is pgbouncer pool 60 + celery 8 + beat + migrator + backups
+    command: postgres -c max_connections=200 -c jit=off -c random_page_cost=1.1 -c log_min_duration_statement=500ms
+  plane-redis:
+    # cache only (every key Plane writes has a TTL): no RDB fork/stop-writes-on-bgsave-error, bounded memory
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
   beat-worker: *backend
   migrator: *backend
   worker:

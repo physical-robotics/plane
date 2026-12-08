@@ -13,11 +13,11 @@
 	root * /usr/share/caddy/html
 
 	# Whole office shares one public IP and a cold page load is ~270 asset requests,
-	# so the stock 300/min/IP limit is far too low. Raised 20x; Cloudflare Access still gates access.
+	# so the stock 300/min/IP limit is far too low. Raised (deploys make everyone reload at once); Cloudflare Access still gates access.
 	rate_limit {
 		zone static {
 			key {client_ip}
-			events 6000
+			events 20000
 			window 1m
 		}
 	}
@@ -41,6 +41,18 @@
 	# The app shell must always be revalidated so upgrades are picked up
 	@shell not path /assets/*
 	header @shell Cache-Control "no-cache"
+
+	# Start the API calls every app page makes (they depend only on the URL) while the JS still loads:
+	# the app otherwise issues them in ~5 sequential waves, one round trip each
+	@app {
+		not path /assets/*
+		not file
+	}
+	header @app +Link "</api/instances/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/profile/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/settings/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/workspaces/>; rel=preload; as=fetch; crossorigin=use-credentials"
+	@ws path_regexp ws ^/([a-z0-9_-]+)/
+	header @ws +Link "</api/workspaces/{re.ws.1}/workspace-members/me/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/projects/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/members/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/states/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/sidebar-preferences/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.ws.1}/user-properties/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/users/me/workspaces/{re.ws.1}/project-roles/>; rel=preload; as=fetch; crossorigin=use-credentials"
+	@pr path_regexp pr ^/([a-z0-9_-]+)/projects/([0-9a-f-]{36})/
+	header @pr +Link "</api/workspaces/{re.pr.1}/projects/{re.pr.2}/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.pr.1}/projects/{re.pr.2}/project-members/me/>; rel=preload; as=fetch; crossorigin=use-credentials, </api/workspaces/{re.pr.1}/projects/{re.pr.2}/user-properties/>; rel=preload; as=fetch; crossorigin=use-credentials"
 
 	# SPA fallback for app routes only: a missing hashed asset (old tab after an upgrade or rollback)
 	# must be a 404, not index.html served as JS and cached as immutable by browsers and Cloudflare
